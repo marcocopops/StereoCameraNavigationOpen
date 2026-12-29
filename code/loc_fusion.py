@@ -1,14 +1,14 @@
-"""Test 2D de reperage : profil de distances a la cote -> position + cap, sans GPS ni compas."""
+"""2D position finding: profile of distances to the coast -> position + heading, without GPS or compass."""
 import cv2,json,sys,time,numpy as np
 from numba import njit,prange
 from scipy.optimize import least_squares
 from scipy.ndimage import gaussian_filter,map_coordinates
 G=json.load(open('geo.json'));M=G['m_per_px'];rng=np.random.default_rng(int(sys.argv[2]) if len(sys.argv)>2 else 1)
-CARTE_=cv2.imread(__import__('os').environ.get('CARTE','water.png'),0);EAU=tuple(G.get('eau',(1100,900)))   # un point de la baie
-lab=cv2.connectedComponents((CARTE_>(200 if (CARTE_==128).any() else 127)).astype(np.uint8))[1]
-W=(lab==lab[EAU]).astype(np.uint8)          # ria connectee
+MAP_=cv2.imread(__import__('os').environ.get('MAP','water.png'),0);WATER=tuple(G.get('water',(1100,900)))   # one point in the bay
+lab=cv2.connectedComponents((MAP_>(200 if (MAP_==128).any() else 127)).astype(np.uint8))[1]
+W=(lab==lab[WATER]).astype(np.uint8)          # connected water of the bay
 H,Wd=W.shape
-F,B=3326.,2.0;FB=F*B                              # camera 4K 60deg, base 2 m
+F,B=3326.,2.0;FB=F*B                              # 4K camera, 60 deg, 2 m baseline
 @njit(parallel=True,cache=True)
 def cast(D,xs,ys,az,maxr):
   n=len(xs);k=az.shape[1];out=np.zeros((n,k),np.float32);h,w=D.shape
@@ -24,8 +24,8 @@ def cast(D,xs,ys,az,maxr):
       out[i,j]=res
   return out
 dt=lambda w:cv2.distanceTransform(w,cv2.DIST_L2,5).astype(np.float32)
-D0=dt(W);D0[CARTE_==128]=-1                     # 128 = hors de la carte : inconnu, meme regle que le bord du cadre
-def warp(sig):                                     # la "realite" differe de la carte
+D0=dt(W);D0[MAP_==128]=-1                     # 128 = off the map: unknown, same rule as the edge of the frame
+def warp(sig):                                     # "reality" differs from the map
   f=[gaussian_filter(rng.normal(size=(H//8+1,Wd//8+1)),15) for _ in 'xy']
   f=[cv2.resize((q/q.std()*sig/M).astype(np.float32),(Wd,H)) for q in f]
   yy,xx=np.mgrid[:H,:Wd].astype(np.float32)
@@ -67,12 +67,12 @@ def locate(rel,obs):
     sx=np.array([x0,x0+[8,0,0,0],x0+[0,8,0,0],x0+[0,0,.03,0],x0+[0,0,0,2]])
     m=minimize(f,x0,method='Nelder-Mead',options=dict(initial_simplex=sx,maxiter=250,xatol=.05,fatol=.1));sols.append((m.fun,m.x))
   return min(sols,key=lambda t:t[0])[1]
-LR=cv2.connectedComponents((cv2.imread('water_mdt.png',0)>127).astype(np.uint8))[1];DR=dt((LR==LR[EAU]).astype(np.uint8))
+LR=cv2.connectedComponents((cv2.imread('water_dem.png',0)>127).astype(np.uint8))[1];DR=dt((LR==LR[WATER]).astype(np.uint8))
 from scipy.optimize import minimize
 GI=np.full((H//12+2,Wd//12+2),-1);GI[(gy-6).astype(int)//12,(gx-6).astype(int)//12]=np.arange(len(gx))
 BB=np.arange(-6,6.1,2)
 def fuse(rel,obs,odo):
-  """odo[k] = (avant, droite, dcap) de la vue k dans le repere de la vue 0 (px, rad). obs[k] = disparites."""
+  """odo[k] = (forward, right, heading change) of view k in the frame of view 0 (px, rad). obs[k] = disparities."""
   sel=np.arange(len(rel))[::8];idx=np.round(rel[sel]/(2*np.pi/180)).astype(int)
   bestC=None
   look=[]
@@ -117,7 +117,7 @@ def trial(K,step):
   R_=cast(DR,Q[:,0],Q[:,1],rel[None]+Q[:,2:3],4000.)*M
   for r in R_:
     o=FB/np.maximum(r,20)+rng.normal(0,.5,360)+bias;bad=rng.random(360)<.1;o[bad]=FB/rng.uniform(50,1500,bad.sum());obs.append(o)
-  # odometrie visuelle : erreur d'echelle 3 %, derive de cap 1 deg par troncon
+  # visual odometry: 3 % scale error, 1 deg heading drift per leg
   sc=1+rng.normal(0,.03);odo=[(0.,0.,0.)];px=py=0.;hh=0.
   for k in range(1,K):
     hh+=turn[k]+np.radians(rng.normal(0,1));px+=sc*step/M*np.cos(hh);py+=sc*step/M*np.sin(hh);odo.append((px,py,hh))

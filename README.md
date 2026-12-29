@@ -1,182 +1,184 @@
-# Navigation côtière sans GPS
+# Coastal navigation without GPS
 
-**Un bateau simulé, posé n'importe où dans une baie, trouve sa position avec deux caméras et une carte OpenStreetMap, puis rejoint seul le point demandé.**
+**English** · [Español](README.es.md)
+
+**A simulated boat, dropped anywhere in a bay, finds its position with two cameras and an OpenStreetMap map, then makes its own way to the requested point.**
 
 ![Python 3](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
-![OpenCV](https://img.shields.io/badge/OpenCV-vision_st%C3%A9r%C3%A9o-5C3EE8?logo=opencv&logoColor=white)
-![NumPy et Numba](https://img.shields.io/badge/NumPy_+_Numba-calcul-013243?logo=numpy&logoColor=white)
-![ModernGL](https://img.shields.io/badge/ModernGL-monde_3D-444444)
-![Sans réseau de neurones](https://img.shields.io/badge/r%C3%A9seau_de_neurones-aucun-00897b)
+![OpenCV](https://img.shields.io/badge/OpenCV-stereo_vision-5C3EE8?logo=opencv&logoColor=white)
+![NumPy and Numba](https://img.shields.io/badge/NumPy_+_Numba-computation-013243?logo=numpy&logoColor=white)
+![ModernGL](https://img.shields.io/badge/ModernGL-3D_world-444444)
+![No neural network](https://img.shields.io/badge/neural_network-none-00897b)
 
-![Un trajet complet : le bateau cherche sa position, la trouve, puis rejoint le but et s'arrête à 6 m](docs/media/trajet.gif)
+![A full trip: the boat looks for its position, finds it, then heads for the goal and stops 6 m away](docs/media/trip.gif)
 
-<sub>Trajet simulé à La Corogne, en accéléré. En haut à gauche, ce que voit une caméra. À droite, la carte du bateau. **Chaque cercle bleu est un endroit où il a dû faire un tour complet sur lui-même pour se repérer : 8 fois sur ce trajet.** La position réelle (en vert) est là pour vérifier : le bateau ne la connaît pas.</sub>
+<sub>Simulated trip in A Coruña, sped up. Top left, what one camera sees. On the right, the boat's map. **Each blue circle is a place where the boat had to turn full circle to find its position: 8 times on this trip.** The true position (in green) is only there for checking: the boat does not know it.</sub>
 
-- **25 trajets réussis sur 25** avec la carte OpenStreetMap : 15 sur 15 à La Corogne, 10 sur 10 à Santander. C'est encore peu d'essais, et des échecs sont à prévoir. [Tous les trajets, et ceux d'avant](#le-vrai-test--une-baie-jamais-vue)
-- **Ni GPS, ni compas.** Une fois arrivé, le bateau est en général à une trentaine de mètres du but.
-- **Le prix à payer :** le bateau s'interrompt souvent pour regarder tout autour de lui, 12 fois par trajet à La Corogne et 15 ou 16 fois à Santander (médianes). [Quand et pourquoi](#le-point-faible--trop-de-tours-sur-lui-même)
-- Tout est simulé, par mer plate. [Ce qui n'est pas encore prouvé](#ce-qui-nest-pas-encore-prouvé)
+- **25 successful trips out of 25** with the OpenStreetMap map: 15 out of 15 in A Coruña, 10 out of 10 in Santander. That is still a small number of trials, and failures are to be expected. [All the trips, and the earlier ones](#the-real-test-a-bay-never-seen-before)
+- **No GPS, no compass.** On arrival, the boat is usually about thirty metres from the goal.
+- **The price to pay:** the boat often stops to look all around, 12 times per trip in A Coruña and 15 or 16 times in Santander (medians). [When and why](#the-weak-point-too-many-full-turns)
+- Everything is simulated, on a flat sea. [What is not proven yet](#what-is-not-proven-yet)
 
-## Comment ça marche
+## How it works
 
-| 1. Voir | 2. Se repérer | 3. Naviguer |
+| 1. See | 2. Find the position | 3. Navigate |
 |---|---|---|
-| ![Les distances mesurées dessinent la côte autour du bateau](docs/media/voir.gif) | ![Les positions possibles se réduisent à un seul point](docs/media/chercher.gif) | ![Les distances mesurées se posent sur la carte pendant le trajet](docs/media/naviguer.gif) |
-| Les deux caméras mesurent la distance de la côte dans chaque direction. | Le bateau cherche l'endroit de la carte d'où l'on verrait cette même forme de côte. | Il suit une route qui évite la terre et corrige sa position avec ce qu'il voit. |
+| ![The measured distances draw the coast around the boat](docs/media/see.gif) | ![The possible positions shrink to a single point](docs/media/search.gif) | ![The measured distances fall into place on the map during the trip](docs/media/navigate.gif) |
+| The two cameras measure the distance to the coast in every direction. | The boat looks for the place on the map from which the coast would have that same shape. | It follows a route that avoids land and corrects its position with what it sees. |
 
-L'idée ressemble à ce que fait un marin sans GPS : regarder la côte, la reconnaître sur la carte, puis vérifier en avançant.
+The idea is close to what a sailor does without GPS: look at the coast, recognise it on the map, then keep checking along the way.
 
-## Étape 1 : fabriquer la carte du bateau
+## Step 1: building the boat's map
 
-![Trois images : les données OpenStreetMap, la carte terre ou eau, et les endroits où elle se trompe](docs/media/carte.png)
+![Three images: the OpenStreetMap data, the land or water map, and the places where it is wrong](docs/media/map.png)
 
-La carte vient d'**OpenStreetMap**, une base libre qui couvre le monde entier. Le programme garde la mer et les rivières, puis en retire ce que le bateau doit éviter : rochers, îlots, plages et vasières. Il ne reste que deux valeurs, terre ou eau.
+The map comes from **OpenStreetMap**, an open database that covers the whole world. The program keeps the sea and the rivers, then removes everything the boat must avoid: rocks, islets, beaches and mudflats. Only two values are left, land or water.
 
-À La Corogne, la côte obtenue est en général à **4 m** de la côte officielle. À Santander, ci-dessus, la mer se retire sur de grands bancs de sable qu'OpenStreetMap ne signale pas tous : le bateau peut donc s'y échouer.
+In A Coruña, the resulting coastline is typically **4 m** away from the official one. In Santander, shown above, the tide uncovers large sandbanks that OpenStreetMap does not always mark, so the boat can run aground there.
 
-C'est la seule carte que le bateau possède.
+This is the only map the boat has.
 
-## Étape 2 : mesurer les distances avec deux caméras
+## Step 2: measuring distances with two cameras
 
-Les deux caméras sont à 2 m l'une de l'autre. Un même point n'apparaît donc pas au même endroit dans les deux images : **plus il est proche, plus il se décale.** Ce décalage donne la distance.
+The two cameras are 2 m apart, so the same point does not appear at the same place in both images: **the closer it is, the more it shifts.** That shift gives the distance.
 
-![Un rocher proche se décale de 24,5 pixels et se trouve à 272 m. La tour d'Hercule se décale de 8 pixels et se trouve à 832 m](docs/media/stereo.png)
+![A nearby rock shifts by 24.5 pixels and is 272 m away. The Tower of Hercules shifts by 8 pixels and is 832 m away](docs/media/stereo.png)
 
-En faisant ce calcul pour tous les pixels, on reconstruit la côte en 3D à partir des deux seules images :
+Doing this for every pixel rebuilds the coast in 3D from just the two images:
 
-![Nuage de points de la côte, calculé à partir des deux images, vu sous plusieurs angles](docs/media/nuage.gif)
+![Point cloud of the coast, computed from the two images, seen from several angles](docs/media/point_cloud.gif)
 
-<sub>Environ 550 000 points, avec leur couleur d'origine. Ce nuage complet sert à illustrer : pour naviguer, le bateau garde une seule distance par degré, ce qui suffit et va plus vite.</sub>
+<sub>About 550,000 points, in their original colours. This full cloud is only for illustration: to navigate, the boat keeps a single distance per degree, which is enough and faster.</sub>
 
-Les points s'étirent avec la distance, et c'est la vraie limite de la méthode : l'erreur typique est de 19 m à 500 m, mais de 75 m à 1 km et de 300 m à 2 km.
+The points stretch out with distance, and that is the real limit of the method: the typical error is 19 m at 500 m, but 75 m at 1 km and 300 m at 2 km.
 
 <details>
-<summary>Et si les caméras sont un peu de travers ?</summary>
+<summary>What if the cameras are slightly misaligned?</summary>
 
-Un défaut d'alignement de 0,05° suffit à fausser une distance de 110 m à 500 m. Le bateau s'en rend compte grâce à la mer : il connaît la hauteur de ses caméras, donc la distance de chaque ligne d'eau dans l'image. Si la stéréo ne donne pas la même chose, l'écart révèle le défaut, et il le corrige en continu.
+A misalignment of 0.05° is enough to throw off a distance by 110 m at 500 m. The boat notices it thanks to the sea: it knows the height of its cameras, and therefore the distance of each row of water in the image. If stereo gives something else, the difference reveals the misalignment, and the boat corrects it continuously.
 
 </details>
 
-## Étape 3 : faire un tour d'horizon
+## Step 3: looking all around
 
-Au départ, le bateau fait un tour sur lui-même et prend six paires d'images, une tous les 60°. Chaque point bleu est une distance mesurée. Mis ensemble, ils dessinent la forme de la baie autour de lui.
+At the start, the boat turns full circle and takes six pairs of images, one every 60°. Each blue point is a measured distance. Together, they draw the shape of the bay around it.
 
-![Les six vues mises bout à bout, et les distances mesurées qui apparaissent une à une autour du bateau](docs/media/tour_horizon.gif)
+![The six views side by side, and the measured distances appearing one by one around the boat](docs/media/full_turn.gif)
 
-## Étape 4 : retrouver cette forme sur la carte
+## Step 4: finding that shape on the map
 
-Le programme essaie **tous les endroits de la baie, dans 180 directions possibles**, et compare à chaque fois ce que le bateau devrait voir avec ce qu'il a mesuré.
+The program tries **every place in the bay, in 180 possible directions**, and each time compares what the boat should see with what it measured.
 
-![Carte des positions possibles après un, deux, trois puis quatre tours d'horizon](docs/media/reperage.gif)
+![Map of the possible positions after one, two, three, then four full turns](docs/media/heatmap.gif)
 
-Un seul tour ne suffit pas : beaucoup de bords de côte se ressemblent. Le bateau avance donc de 300 m et recommence. Une mauvaise hypothèse ne tient pas longtemps, car elle devrait expliquer tous les tours à la fois.
+A single turn is not enough: many stretches of coast look alike. So the boat moves 300 m forward and starts again. A wrong hypothesis does not last long, because it would have to explain all the turns at once.
 
-| | Bonne position, à moins de 100 m |
+| | Correct position, within 100 m |
 |---|---|
-| Après 1 tour d'horizon | 59 % |
-| Après 4 tours d'horizon | **87 %** |
+| After 1 full turn | 59% |
+| After 4 full turns | **87%** |
 
-<sub>Sur 614 essais avec images à La Corogne, faits avec une première carte (voir plus bas). Le bateau ne part que si deux recherches de suite tombent d'accord.</sub>
+<sub>Over 614 trials with images in A Coruña, made with a first map (see below). The boat only sets off once two searches in a row agree.</sub>
 
-## Étape 5 : naviguer sans se perdre
+## Step 5: navigating without getting lost
 
-![À gauche, les distances mesurées posées sur la carte. À droite, le nuage des 600 positions possibles, qui s'étale et se resserre](docs/media/suivi.gif)
+![On the left, the measured distances laid on the map. On the right, the cloud of 600 possible positions, spreading and tightening](docs/media/tracking.gif)
 
-- **À gauche :** la route est calculée pour contourner la terre avec une marge. Tous les 60 m, le bateau regarde devant lui et compare avec la carte.
-- **À droite :** il ne croit jamais savoir exactement où il est. Il garde **600 positions possibles**, les fait avancer avec lui et conserve celles qui collent le mieux aux images. La croix est son estimation, la flèche verte sa position réelle.
-- **S'il s'est trompé de départ :** environ tous les 600 m, il refait un tour d'horizon et cherche dans toute la baie. Une autre position plausible est suivie en parallèle, et il ne change d'avis que si elle explique nettement mieux les images.
+- **On the left:** the route is computed to go around land with a margin. Every 60 m, the boat looks ahead and compares with the map.
+- **On the right:** it never assumes it knows exactly where it is. It keeps **600 possible positions**, moves them along with it, and favours those that best match the images. The cross is its estimate, the green arrow its true position.
+- **If the starting position was wrong:** about every 600 m, it turns full circle again and searches the whole bay. Another plausible position is tracked in parallel, and the boat only changes its mind if that one explains the images clearly better.
 
-### Le point faible : trop de tours sur lui-même
+### The weak point: too many full turns
 
-Aujourd'hui, le bateau fait un tour complet :
+Today, the boat turns full circle:
 
-- **au départ**, tous les 300 m, au moins quatre fois, jusqu'à savoir où il est ;
-- **en route**, tous les 600 m environ, pour vérifier qu'il ne s'est pas trompé ;
-- **devant un obstacle**, pour trouver un passage, et **à l'arrivée**, pour confirmer.
+- **at the start**, every 300 m, at least four times, until it knows where it is;
+- **on the way**, about every 600 m, to check that it is not mistaken;
+- **in front of an obstacle**, to find a way through, and **on arrival**, to confirm.
 
-| Par trajet (médiane) | Tours complets | Distance parcourue |
+| Per trip (median) | Full turns | Distance travelled |
 |---|---|---|
-| La Corogne | 12 | 5,0 km |
-| Santander | 15,5 | 6,4 km |
+| A Coruña | 12 | 5.0 km |
+| Santander | 15.5 | 6.4 km |
 
-C'est contraignant pour un vrai bateau, et la simulation est indulgente sur ce point : elle prend les six vues d'un tour au même instant, sans compter le temps ni les mouvements de la manœuvre. **Réduire le nombre de tours est un objectif de la suite.**
+This is a real constraint for an actual boat, and the simulation is lenient about it: it takes the six views of a turn at the same instant, without counting the time or the motion of the manoeuvre. **Reducing the number of turns is a goal for the next stage.**
 
-## L'ensemble
+## The whole picture
 
 ```mermaid
 flowchart LR
-  I["<b>Deux images 4K</b>"] --> S["<b>Distances</b><br/>une par degré<br/>OpenCV, Numba"]
-  G["<b>OpenStreetMap</b>"] --> C["<b>Carte</b><br/>terre ou eau<br/>OpenCV"]
-  S --> R["<b>Repérage</b><br/>toute la baie<br/>Numba, SciPy"]
+  I["<b>Two 4K images</b>"] --> S["<b>Distances</b><br/>one per degree<br/>OpenCV, Numba"]
+  G["<b>OpenStreetMap</b>"] --> C["<b>Map</b><br/>land or water<br/>OpenCV"]
+  S --> R["<b>Position search</b><br/>the whole bay<br/>Numba, SciPy"]
   C --> R
-  R --> F["<b>Suivi</b><br/>600 positions possibles<br/>filtre à particules"]
+  R --> F["<b>Tracking</b><br/>600 possible positions<br/>particle filter"]
   S --> F
-  F --> A["<b>Route</b><br/>évite la terre<br/>A*"]
-  A --> N["<b>Avancer de 60 m</b><br/>et recommencer"]
+  F --> A["<b>Route</b><br/>avoids land<br/>A*"]
+  A --> N["<b>Move 60 m</b><br/>and start again"]
 ```
 
-## Le monde simulé
+## The simulated world
 
-![Vue aérienne de la ría de La Corogne simulée](docs/media/monde.jpg)
+![Aerial view of the simulated bay of A Coruña](docs/media/world.jpg)
 
-<sub>Œuvre dérivée de PNOA et MDT, CC-BY 4.0 scne.es</sub>
+<sub>Derivative work of PNOA and MDT, CC-BY 4.0 scne.es</sub>
 
-La baie en 3D vient du **relief et des photos aériennes de l'IGN**, l'institut géographique espagnol. Les images ne sont pas parfaites, volontairement : bruit, luminosité différente entre les caméras, caméras légèrement de travers, courant.
+The 3D bay is built from the **terrain data and aerial photos of the IGN**, Spain's national geographic institute. The images are deliberately imperfect: noise, different brightness between the cameras, slightly misaligned cameras. A current also pushes the boat.
 
-Le bateau n'a **jamais accès à ce monde**, seulement aux images et à la carte OpenStreetMap. Sinon, le test n'aurait pas de valeur.
+The boat **never has access to this world**, only to the images and the OpenStreetMap map. Otherwise the test would be worthless.
 
-## Le vrai test : une baie jamais vue
+## The real test: a bay never seen before
 
-L'algorithme a été mis au point à La Corogne, puis figé et lancé à Santander sans aucun réglage. La réussite est tombée de 96 % à **65 %**.
+The algorithm was tuned in A Coruña, then frozen and run in Santander without any adjustment. The success rate fell from 96% to **65%**.
 
-La cause principale : autour de Santander, beaucoup de rives sont très basses.
+The main cause: around Santander, many shores are very low.
 
-![Le regard des caméras passe au-dessus d'une rive plate et mesure la distance du relief situé derrière](docs/media/rives_plates.png)
+![The cameras look over a flat shore and measure the distance to the relief behind it](docs/media/low_shores.png)
 
-Le bateau croyait donc la côte plus loin qu'elle ne l'est. La correction tient en une idée : **mesurer plus loin que prévu devient une erreur peu grave**, car la rive est peut-être invisible, tandis que mesurer plus près reste une vraie contradiction. Avec elle, la réussite est remontée à **85 %** sur des départs nouveaux.
+The boat therefore believed the coast was farther away than it is. The fix comes down to one idea: **measuring farther than expected becomes a minor error**, because the shore may simply be invisible, while measuring closer is still a real contradiction. With it, the success rate rose to **85%** on new starting points.
 
-Ces essais utilisaient une première carte, tirée de captures d'écran, qui n'est pas dans ce dépôt. Refaits avec la carte OpenStreetMap et de nouveaux départs, les trajets réussissent aussi :
+Those trials used a first map, taken from screenshots, which is not in this repository. Run again with the OpenStreetMap map and new starting points, the trips succeed too:
 
-![Tous les trajets faits avec la carte OpenStreetMap, à La Corogne et à Santander](docs/media/trajets.png)
+![All the trips made with the OpenStreetMap map, in A Coruña and Santander](docs/media/trips.png)
 
-| Réussite | Première carte | Carte OpenStreetMap |
+| Successful trips | First map | OpenStreetMap map |
 |---|---|---|
-| La Corogne | 137 sur 142 | 15 sur 15 |
-| Santander | 62 sur 73 | 10 sur 10 |
+| A Coruña | 137 out of 142 | 15 out of 15 |
+| Santander | 62 out of 73 | 10 out of 10 |
 
-<sub>Un trajet est réussi si le bateau annonce son arrivée à moins de 100 m du but. Départs et buts sont tirés au hasard. À La Corogne, la première carte a été testée avant la correction des rives plates.</sub>
+<sub>A trip is successful if the boat announces its arrival less than 100 m from the goal. Starts and goals are drawn at random. In A Coruña, the first map was tested before the low-shore fix.</sub>
 
-**Ces nouveaux essais sont trop peu nombreux pour dire que le bateau ne se trompe plus.** À Santander, 10 réussites sur 10 restent compatibles avec un vrai taux de 72 %. Ils montrent surtout que la carte libre convient.
+**These new trials are too few to say that the boat no longer makes mistakes.** In Santander, 10 successes out of 10 are still compatible with a true rate of 72%. What they mainly show is that the open map is good enough.
 
-Dans deux trajets à La Corogne, le bateau s'est d'abord cru à plus de 5 km de sa vraie place. Il a corrigé son erreur en route, puis atteint le but.
+On two trips in A Coruña, the boat first believed it was more than 5 km from its true place. It corrected its mistake on the way, then reached the goal.
 
-## Les technologies
+## The technologies
 
-| Besoin | Technique | Outil |
+| Need | Technique | Tool |
 |---|---|---|
-| Fabriquer la carte | Surfaces d'OpenStreetMap, lues dans Overture Maps | PyArrow, Shapely, OpenCV |
-| Mesurer les distances | Vision stéréo par corrélation d'images | OpenCV, Numba |
-| Trouver la position | Recherche dans toute la baie, puis affinage (Nelder-Mead) | Numba, SciPy |
-| Suivre la position | Filtre à particules | NumPy, Numba |
-| Choisir la route | A* | Python |
-| Simuler les caméras | Rendu 3D, sans écran | ModernGL (OpenGL, EGL) |
-| Construire le monde | Relief et photos aériennes de l'IGN | Rasterio |
+| Build the map | OpenStreetMap areas, read from Overture Maps | PyArrow, Shapely, OpenCV |
+| Measure distances | Stereo vision by image correlation | OpenCV, Numba |
+| Find the position | Search over the whole bay, then refinement (Nelder-Mead) | Numba, SciPy |
+| Track the position | Particle filter | NumPy, Numba |
+| Choose the route | A* | Python |
+| Simulate the cameras | Off-screen 3D rendering | ModernGL (OpenGL, EGL) |
+| Build the world | IGN terrain data and aerial photos | Rasterio |
 
-Il n'y a **aucun réseau de neurones** : chaque décision du bateau peut être rejouée et expliquée. C'est ce qui a permis de comprendre l'échec de Santander.
+There is **no neural network**: every decision the boat makes can be replayed and explained. That is what made it possible to understand the Santander failure.
 
-## Ce qui n'est pas encore prouvé
+## What is not proven yet
 
-- **Rien n'a été testé sur l'eau.** La mer simulée est plate : pas de houle, de roulis ni de marée. Ce prototype ne doit pas servir à naviguer.
-- **Les tours sur lui-même sont gratuits dans la simulation.** Sur l'eau, chacun prendrait du temps et ajouterait des erreurs, car le bateau dérive pendant qu'il tourne.
-- **Le déplacement du bateau est supposé connu**, avec des erreurs réalistes. Il n'est pas encore mesuré dans les images.
-- **Les rives plates restent le point faible.** À Santander, la plupart des derniers échecs se produisent près d'elles. La suite prévue : mesurer la distance à la ligne d'eau elle-même.
-- **La carte n'a été vérifiée qu'en Espagne.** Ailleurs, OpenStreetMap peut être moins précis, ou oublier plus de bancs de sable.
+- **Nothing has been tested on the water.** The simulated sea is flat: no swell, no roll, no tide. This prototype must not be used for navigation.
+- **Full turns are free in the simulation.** On the water, each one would take time and add errors, because the boat drifts while turning.
+- **The boat's motion is assumed to be known**, with realistic errors. It is not measured in the images yet.
+- **Low shores are still the weak spot.** In Santander, with the first map, most of the remaining failures happened near them. The next planned step is to measure the distance to the waterline itself.
+- **The map has only been checked in Spain.** Elsewhere, OpenStreetMap may be less accurate, or miss more sandbanks.
 
-## Pour aller plus loin
+## Going further
 
-- [Le rapport complet](RAPPORT.md) : méthode, mesures, erreurs et suite.
-- [Lancer le projet ou ajouter une baie](docs/lancer.md).
-- [Les résultats bruts](resultats/README.md) des trajets.
-- [Les données et leurs licences](DONNEES.md).
+- [The full report](REPORT.md): method, measurements, mistakes and next steps.
+- [Run the project or add a bay](docs/running.md).
+- [The raw results](results/README.md) of the trips.
+- [The data and its licences](DATA.md).
 
-<sub>Code : [Apache-2.0](LICENSE). Carte : © [les contributeurs d'OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. Relief et photos aériennes : œuvre dérivée de PNOA et MDT, CC-BY 4.0 [scne.es](https://www.scne.es).</sub>
+<sub>Code: [Apache-2.0](LICENSE). Map: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Terrain and aerial photos: derivative work of PNOA and MDT, CC-BY 4.0 [scne.es](https://www.scne.es).</sub>

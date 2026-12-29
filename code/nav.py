@@ -1,5 +1,5 @@
-"""Navigation autonome 2D de bout en bout. Monde = cote IGN ; carte du bateau = OpenStreetMap.
-usage : nav.py <duree_s> <graine>"""
+"""End-to-end autonomous navigation in 2D. World = IGN coast; boat's map = OpenStreetMap.
+usage: nav.py <duration_s> <seed>"""
 import sys,json,time,heapq,numpy as np
 sys.argv=[sys.argv[0]]+sys.argv[1:]
 from loc_fusion import *
@@ -16,9 +16,9 @@ def coarse_fast(P2,I2,obs,idx):
   return out
 P2=np.hstack([P,P]);I2=np.hstack([1/SP,1/SP]).astype(np.float32)
 L.coarse=lambda p,s,o,idx:coarse_fast(P2,I2,o,idx.astype(np.int64))
-V,DTs=2.5,24.                       # 2,5 m/s (5 noeuds), une mesure toutes les 24 s = 60 m
+V,DTs=2.5,24.                       # 2.5 m/s (5 knots), one measurement every 24 s = 60 m
 CELL=4;DC=D0[CELL//2::CELL,CELL//2::CELL]*M;hc,wc=DC.shape
-def plan(a,b):                      # A* sur la carte du bateau, marge a la cote
+def plan(a,b):                      # A* on the boat's map, with a margin from the coast
   s=(int(a[1]//CELL),int(a[0]//CELL));g=(int(b[1]//CELL),int(b[0]//CELL))
   pen=np.where(DC<40,1e6,1+6*np.clip((200-DC)/200,0,1)**2)
   dist={s:0.};prev={};pq=[(0.,s)];N8=[(i,j,np.hypot(i,j)) for i in(-1,0,1) for j in(-1,0,1) if i or j]
@@ -41,27 +41,27 @@ class World:
   def look(s,rel):
     r=cast(DR,np.array([s.x]),np.array([s.y]),(rel+s.h)[None],4000.)[0]*M
     o=FB/np.maximum(r,20)+rng.normal(0,.5,len(rel))+s.bias;b=rng.random(len(rel))<.1;o[b]=FB/rng.uniform(50,1500,b.sum());return o,r
-  def move(s,dh):                   # renvoie l'odometrie visuelle (avant,droite,dcap) bruitee, courant compris
+  def move(s,dh):                   # returns noisy visual odometry (forward, right, heading change), current included
     x0,y0,h0=s.x,s.y,s.h
     for k in range(8):
       s.h+=dh/8;v=V*DTs/8/M;c=s.cur*DTs/8/M
       s.x+=v*np.sin(s.h)+c*np.sin(s.ca);s.y+=-v*np.cos(s.h)-c*np.cos(s.ca)
-      if not(1<s.x<Wd-2 and 1<s.y<H-2) or D0[int(s.y),int(s.x)]<0: s.dead='hors zone'
-      elif DR[int(s.y),int(s.x)]*M<8: s.dead='echoue'
+      if not(1<s.x<Wd-2 and 1<s.y<H-2) or D0[int(s.y),int(s.x)]<0: s.dead='out of area'
+      elif DR[int(s.y),int(s.x)]*M<8: s.dead='aground'
       if s.dead: break
     s.log.append((s.x,s.y));dx,dy=s.x-x0,s.y-y0
     f=dx*np.sin(h0)-dy*np.cos(h0);r=dx*np.cos(h0)+dy*np.sin(h0)
     return s.sc*f+rng.normal(0,.5),s.sc*r+rng.normal(0,.5),dh+np.radians(rng.normal(0,.45))
 FULL=np.radians(np.arange(-180,180,1.))
 def run(w,goal,fov,fix):
-  """Phase 1 : se reperer (4 tours d'horizon). Phase 2 : route + filtre a particules."""
+  """Phase 1: find the position (4 full turns). Phase 2: route + particle filter."""
   obs=[w.look(FULL)[0]];odo=[(0.,0.,0.)];px=py=th=0.
   for k in range(3):
     for j in range(5):
-      z=np.median(np.stack([w.look(FULL)[0] for _ in range(3)]),0);z=z-np.percentile(z,5)   # va vers l'espace libre, sans position
+      z=np.median(np.stack([w.look(FULL)[0] for _ in range(3)]),0);z=z-np.percentile(z,5)   # heads for open space, without knowing its position
       near=np.array([np.percentile(np.roll(z,-i)[np.r_[0:25,-25:0]],90) for i in range(0,360,10)])
       a=wrap(FULL[(180+np.arange(0,360,10))%360]*0+np.radians(np.arange(0,360,10))-np.pi)
-      cost=near+8*(near<1.5)+4*np.abs(a)   # garder de la terre en vue, sans s'en approcher
+      cost=near+8*(near<1.5)+4*np.abs(a)   # keep land in sight without getting close to it
       dh=np.clip(a[cost.argmin()],-.6,.6)
       f,r,d=w.move(dh)
       if w.dead: return w.dead+' phase 1',None
@@ -78,13 +78,13 @@ def run(w,goal,fov,fix):
     lw+=-np.minimum((o[None]-d-S[:,3:4])**2/s2,9).sum(1)/2/6-(D0[S[:,1].astype(int),S[:,0].astype(int)]<=0)*5
     lw-=lw.max();W_=np.exp(lw);W_/=W_.sum();E=np.array([W_@S[:,0],W_@S[:,1],np.arctan2(W_@np.sin(S[:,2]),W_@np.cos(S[:,2]))]);b=W_@S[:,3]
     errs.append(np.hypot(E[0]-w.x,E[1]-w.y)*M)
-    if np.hypot(E[0]-goal[0],E[1]-goal[1])*M<30: return 'arrive',(init,errs)
+    if np.hypot(E[0]-goal[0],E[1]-goal[1])*M<30: return 'arrived',(init,errs)
     if path is None or t%8==0:
       try: path=plan(np.clip(E[:2],3,[Wd-4,H-4]),goal)
       except KeyError: path=np.array([E[:2],goal])
     i=np.hypot(path[:,0]-E[0],path[:,1]-E[1]).argmin();q=path[min(i+int(110/M/CELL),len(path)-1)]
     tgt=np.arctan2(q[0]-E[0],-(q[1]-E[1]));dh=np.clip(wrap(tgt-E[2]),-.8,.8)
-    # securite : distances directes devant, lissees, sans la carte
+    # safety: direct distances ahead, smoothed, without the map
     dist=FB/np.maximum(np.median(np.stack([w.look(np.radians(np.arange(-90,91,3.)))[0] for _ in range(3)]),0)-b,1)
     aa=np.radians(np.arange(-90,91,3.));free=np.array([np.percentile(dist[np.abs(aa-x)<.25],20) for x in aa])
     if free[np.abs(aa-dh).argmin()]<110: 
@@ -95,7 +95,7 @@ def run(w,goal,fov,fix):
       S=S[np.searchsorted(np.cumsum(W_),(rng.random()+np.arange(n))/n).clip(0,n-1)];lw=np.zeros(n)
     f=f/S[:,4]+rng.normal(0,1.2,n);r=r/S[:,4]+rng.normal(0,1.2,n);s,c=np.sin(S[:,2]),np.cos(S[:,2])
     S[:,0]+=f*s+r*c;S[:,1]+=-f*c+r*s;S[:,2]+=d+rng.normal(0,.012,n);S[:,3]+=rng.normal(0,.05,n)
-  return 'non arrive',(init,errs)
+  return 'not arrived',(init,errs)
 def pick(m):
   while 1:
     x,y=rng.uniform(0,Wd),rng.uniform(150,H)

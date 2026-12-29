@@ -3,7 +3,7 @@ scipy
 opencv-python-headless
 numba
 moderngl
-# seulement pour outils/ (carte, monde simulé, figures)
+# only for tools/ (map, simulated world, figures)
 rasterio
 pillow
 requests

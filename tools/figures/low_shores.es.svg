@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" font-family="Inter,Arial,sans-serif" font-size="21" fill="#191919">
+<rect width="1200" height="500" fill="#fff"/>
+<rect y="70" width="1200" height="250" fill="#eaf3f9"/>
+<rect y="300" width="1200" height="80" fill="#4d7ea8"/>
+<path d="M610 380V300L625 287H880C920 284 935 190 990 150C1040 118 1110 122 1200 112V380Z" fill="#d6d1c6"/>
+<path d="M610 380V300L625 287H880" fill="none" stroke="#a89f8c" stroke-width="3"/>
+<path d="M70 296H190L172 322H92Z" fill="#fff" stroke="#191919" stroke-width="3"/><path d="M130 296V236" stroke="#191919" stroke-width="4"/><rect x="116" y="222" width="30" height="16" rx="3" fill="#191919"/>
+<path d="M148 229L931 229" stroke="#f47230" stroke-width="4" stroke-dasharray="10 7"/><circle cx="936" cy="229" r="9" fill="#f47230"/>
+<text x="180" y="210" font-weight="600" fill="#b84c12">Mirada a 3 m de altura: pasa por encima de la orilla</text>
+<text x="640" y="342" font-weight="600">Orilla baja (menos de 3 m)</text><text x="1010" y="215" font-weight="600">Relieve</text>
+<g stroke-width="4" fill="none"><path d="M130 412H610M130 402V422M610 402V422" stroke="#257de0"/><path d="M130 460H936M130 450V470M936 450V470" stroke="#f47230"/></g>
+<text x="626" y="419">Distancia a la orilla, según el mapa</text><text x="952" y="467">Distancia medida</text>
+<text x="20" y="42" font-size="27" font-weight="600">Una orilla demasiado baja no se ve: la medida cae en lo que hay detrás</text>
+</svg>
