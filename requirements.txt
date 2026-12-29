@@ -1,0 +1,12 @@
+numpy
+scipy
+opencv-python-headless
+numba
+moderngl
+# seulement pour outils/ (carte, monde simulé, figures)
+rasterio
+pillow
+requests
+pyarrow
+shapely
+matplotlib
