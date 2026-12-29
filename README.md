@@ -14,7 +14,7 @@
 
 - **25 trajets réussis sur 25** avec la carte OpenStreetMap : 15 sur 15 à La Corogne, 10 sur 10 à Santander. C'est encore peu d'essais, et des échecs sont à prévoir. [Tous les trajets, et ceux d'avant](#le-vrai-test--une-baie-jamais-vue)
 - **Ni GPS, ni compas.** Une fois arrivé, le bateau est en général à une trentaine de mètres du but.
-- **Le prix à payer :** le bateau s'interrompt souvent pour regarder tout autour de lui, 12 fois par trajet à La Corogne et 15.5 fois à Santander (médianes). [Quand et pourquoi](#le-point-faible--trop-de-tours-sur-lui-même)
+- **Le prix à payer :** le bateau s'interrompt souvent pour regarder tout autour de lui, 12 fois par trajet à La Corogne et 15 ou 16 fois à Santander (médianes). [Quand et pourquoi](#le-point-faible--trop-de-tours-sur-lui-même)
 - Tout est simulé, par mer plate. [Ce qui n'est pas encore prouvé](#ce-qui-nest-pas-encore-prouvé)
 
 ## Comment ça marche
@@ -97,7 +97,7 @@ Aujourd'hui, le bateau fait un tour complet :
 | Par trajet (médiane) | Tours complets | Distance parcourue |
 |---|---|---|
 | La Corogne | 12 | 5,0 km |
-| Santander | 15.5 | 6,4 km |
+| Santander | 15,5 | 6,4 km |
 
 C'est contraignant pour un vrai bateau, et la simulation est indulgente sur ce point : elle prend les six vues d'un tour au même instant, sans compter le temps ni les mouvements de la manœuvre. **Réduire le nombre de tours est un objectif de la suite.**
 

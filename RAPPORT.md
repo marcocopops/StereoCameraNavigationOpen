@@ -89,7 +89,7 @@ Un trajet est réussi si le bateau annonce son arrivée à moins de 100 m du but
 | Borne basse de l'intervalle de confiance à 95 % | 80 % | 72 % |
 | Écart médian au but, à l'arrivée | 22 m | 37 m |
 | Plus grand écart | 50 m | 72 m |
-| Tours d'horizon par trajet (médiane) | 12 | 15.5 |
+| Tours d'horizon par trajet (médiane) | 12 | 15,5 |
 
 ![Tous les trajets faits avec la carte OpenStreetMap](docs/media/trajets.png)
 
@@ -136,7 +136,7 @@ La version 5 a été figée, puis lancée à Santander sans aucun réglage. Rés
 Ces points sont absents de la simulation et peuvent changer les résultats :
 
 - **Les mouvements du bateau.** La mer est plate et les caméras restent parfaitement horizontales. C'est sans doute la plus grande différence avec un zodiac.
-- **Les tours d'horizon.** Le bateau en fait 12 par trajet à La Corogne et 18 à Santander (médianes), soit près de 3 par kilomètre. La simulation prend leurs six vues au même instant, sans compter le temps ni la dérive d'une vraie rotation.
+- **Les tours d'horizon.** Le bateau en fait 12 par trajet à La Corogne et 15 ou 16 à Santander (médianes), soit plus de 2 par kilomètre. La simulation prend leurs six vues au même instant, sans compter le temps ni la dérive d'une vraie rotation.
 - **Le déplacement entre deux observations.** Il est calculé avec des erreurs ajoutées (3 % sur la distance, 0,45° sur le cap à chaque pas), pas mesuré dans les images.
 - **La marée.** La carte montre un seul trait de côte, alors que la baie de Santander découvre de grands bancs de sable et de vase, qu'OpenStreetMap ne signale pas tous.
 - **La lumière et la météo.** Ni brume, ni contre-jour, ni pluie, ni embruns.
