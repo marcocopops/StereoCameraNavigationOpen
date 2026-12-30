@@ -12,10 +12,10 @@ venv/bin/pip install -r requirements.txt
 sudo apt install libegl1 libegl-dev      # if "libEGL.so not loaded" shows up
 
 cd zones/santander                       # or zones/coruna
-../../venv/bin/python ../../code/batch.py nav5 300 1 test
+../../venv/bin/python ../../code/batch.py nav7 300 1 test
 ```
 
-The arguments are the version (`nav5`), the computing time in seconds, the random seed and the name of the result. The program is run **from the folder of a zone**, because that is where it reads the map and the world. Each finished trip prints one line, and everything is saved in `test_1.json`.
+The arguments are the version (`nav7`), the computing time in seconds, the random seed and the name of the result. The program is run **from the folder of a zone**, because that is where it reads the map and the world. Each finished trip prints one line, and everything is saved in `test_1.json`.
 
 Useful settings, to put in front of the command:
 
@@ -24,6 +24,8 @@ Useful settings, to put in front of the command:
 | `SYNTH=1` | Replaces the images with computed distances that include errors. Faster without a graphics card, but easier for the boat. |
 | `MIN_HEIGHT=3` | With `SYNTH=1`, makes shores lower than 3 m invisible. |
 | `CFAR=9` | Removes the low-shore fix. |
+| `TILT=0.1` | Changes the random tilt of the images, in degrees (0.05 by default; versions 6 and 7). |
+| `MAX_SPREAD=60`, `MAX_WAIT=30` | Version 7: a full turn is triggered when the cloud of positions exceeds this size in metres, or after this number of 60 m steps. |
 | `__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json` | Forces the use of an NVIDIA card. |
 
 To summarise a series: `../../venv/bin/python ../../code/summary.py test`.
@@ -42,12 +44,14 @@ To summarise a series: `../../venv/bin/python ../../code/summary.py test`.
 |---|---|
 | `render.py` | Draws what the cameras see |
 | `vision.py`, `vision3.py` | Measure the distances in the image pairs |
+| `waterline.py`, `sea.py` | Find the waterline, and use the nearby sea to compensate for the tilt |
 | `loc_fusion.py`, `fuse2.py` | Search for the position over the whole bay |
 | `nav.py` | Boat physics, route computation, first 2D navigation |
-| `nav3.py`, `nav4.py`, `nav5.py` | Full trip, three successive versions |
+| `nav3.py` to `nav7.py` | Full trip, successive versions: `nav6.py` adds the waterline, `nav7.py` reduces the number of full turns |
+| `nav6_synth.py` | Fast test of `nav7.py` without images (`SYNTH=1`) |
 | `batch.py`, `summary.py` | Run and summarise series |
 
-`nav5.py` is the version to use. It builds on the earlier files, which must therefore be kept.
+`nav7.py` is the version to use. It builds on the earlier files, which must therefore be kept.
 
 The figures in `tools/figures/` are drawn in English, or in Spanish with `LANG_ES=1`.
 

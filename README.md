@@ -10,13 +10,13 @@
 ![ModernGL](https://img.shields.io/badge/ModernGL-3D_world-444444)
 ![No neural network](https://img.shields.io/badge/neural_network-none-00897b)
 
-![A full trip: the boat looks for its position, finds it, then heads for the goal and stops 6 m away](docs/media/trip.gif)
+![A full trip: the boat looks for its position, finds it, then heads for the goal and stops 55 m away](docs/media/trip.gif)
 
-<sub>Simulated trip in A Coruña, sped up. Top left, what one camera sees. On the right, the boat's map. **Each blue circle is a place where the boat had to turn full circle to find its position: 8 times on this trip.** The true position (in green) is only there for checking: the boat does not know it.</sub>
+<sub>Simulated trip in A Coruña, sped up. Top left, what one camera sees. On the right, the boat's map. **Each blue circle is a place where the boat had to turn full circle to find its position or check it: 8 times on this trip, against 14 with the previous version.** The true position (in green) is only there for checking: the boat does not know it.</sub>
 
-- **25 successful trips out of 25** with the OpenStreetMap map: 15 out of 15 in A Coruña, 10 out of 10 in Santander. That is still a small number of trials, and failures are to be expected. [All the trips, and the earlier ones](#the-real-test-a-bay-never-seen-before)
-- **No GPS, no compass.** On arrival, the boat is usually about thirty metres from the goal.
-- **The price to pay:** the boat often stops to look all around, 12 times per trip in A Coruña and 15 or 16 times in Santander (medians). [When and why](#the-weak-point-too-many-full-turns)
+- **119 successful trips out of 131** (91%) with the OpenStreetMap map: 74 out of 77 in A Coruña, 45 out of 54 in Santander. [All the trips, and the earlier ones](#the-real-test-a-bay-never-seen-before)
+- **No GPS, no compass.** On arrival, the boat is typically about 36 m from the goal in A Coruña and 46 m in Santander.
+- **The price to pay:** the boat still has to stop and look all around, 9 times per trip in A Coruña and 11 times in Santander (medians). It used to be 12 and 15 or 16. [When and why](#the-weak-point-turning-full-circle)
 - Everything is simulated, on a flat sea. [What is not proven yet](#what-is-not-proven-yet)
 
 ## How it works
@@ -52,6 +52,8 @@ Doing this for every pixel rebuilds the coast in 3D from just the two images:
 
 The points stretch out with distance, and that is the real limit of the method: the typical error is 19 m at 500 m, but 75 m at 1 km and 300 m at 2 km.
 
+The boat therefore uses a second clue, the **waterline**: the lower the edge of the water sits below the horizon in the image, the closer the shore. This works even when the shore is too flat to stand out in 3D.
+
 <details>
 <summary>What if the cameras are slightly misaligned?</summary>
 
@@ -86,22 +88,26 @@ A single turn is not enough: many stretches of coast look alike. So the boat mov
 
 - **On the left:** the route is computed to go around land with a margin. Every 60 m, the boat looks ahead and compares with the map.
 - **On the right:** it never assumes it knows exactly where it is. It keeps **600 possible positions**, moves them along with it, and favours those that best match the images. The cross is its estimate, the green arrow its true position.
-- **If the starting position was wrong:** about every 600 m, it turns full circle again and searches the whole bay. Another plausible position is tracked in parallel, and the boat only changes its mind if that one explains the images clearly better.
+- **If the position was wrong:** at each full turn, the boat searches the whole bay again. Another plausible position is tracked in parallel, and the boat only changes its mind if that one explains the images clearly better.
 
-### The weak point: too many full turns
+### The weak point: turning full circle
 
-Today, the boat turns full circle:
+A full turn is a real constraint for an actual boat. It used to happen at fixed intervals. Now the boat only turns when it needs to:
 
-- **at the start**, every 300 m, at least four times, until it knows where it is;
-- **on the way**, about every 600 m, to check that it is not mistaken;
+- **at the start**, every 300 m, until two searches in a row give the same place (at least two turns);
+- **on the way**, when its position becomes blurred, when another position remains plausible, or after 1.8 km without a check;
 - **in front of an obstacle**, to find a way through, and **on arrival**, to confirm.
 
-| Per trip (median) | Full turns | Distance travelled |
-|---|---|---|
-| A Coruña | 12 | 5.0 km |
-| Santander | 15.5 | 6.4 km |
+![The same trip before and after: 14 full turns, then 8](docs/media/turns.png)
 
-This is a real constraint for an actual boat, and the simulation is lenient about it: it takes the six views of a turn at the same instant, without counting the time or the motion of the manoeuvre. **Reducing the number of turns is a goal for the next stage.**
+| Full turns per trip (median) | Before | Now |
+|---|---|---|
+| A Coruña | 12 | **9** |
+| Santander | 15.5 | **11** |
+
+<sub>Before: 25 trips. Now: 131 trips, about 3.9 km long in A Coruña and 5.3 km in Santander.</sub>
+
+The simulation is still lenient on this point: it takes the six views of a turn at the same instant, without counting the time or the motion of the manoeuvre. **Reducing the number of turns further remains a goal.**
 
 ## The whole picture
 
@@ -123,7 +129,7 @@ flowchart LR
 
 <sub>Derivative work of PNOA and MDT, CC-BY 4.0 scne.es</sub>
 
-The 3D bay is built from the **terrain data and aerial photos of the IGN**, Spain's national geographic institute. The images are deliberately imperfect: noise, different brightness between the cameras, slightly misaligned cameras. A current also pushes the boat.
+The 3D bay is built from the **terrain data and aerial photos of the IGN**, Spain's national geographic institute. The images are deliberately imperfect: noise, different brightness between the cameras, slightly misaligned cameras, and a small random tilt (0.05°) in every image. A current also pushes the boat.
 
 The boat **never has access to this world**, only to the images and the OpenStreetMap map. Otherwise the test would be worthless.
 
@@ -135,29 +141,27 @@ The main cause: around Santander, many shores are very low.
 
 ![The cameras look over a flat shore and measure the distance to the relief behind it](docs/media/low_shores.png)
 
-The boat therefore believed the coast was farther away than it is. The fix comes down to one idea: **measuring farther than expected becomes a minor error**, because the shore may simply be invisible, while measuring closer is still a real contradiction. With it, the success rate rose to **85%** on new starting points.
+The boat therefore believed the coast was farther away than it is. The fix comes down to one idea: **measuring farther than expected becomes a minor error**, because the shore may simply be invisible, while measuring closer is still a real contradiction. With it, the success rate rose to **85%** on new starting points. The boat has since learned to look for the waterline as well.
 
-Those trials used a first map, taken from screenshots, which is not in this repository. Run again with the OpenStreetMap map and new starting points, the trips succeed too:
+Those trials used a first map, taken from screenshots, which is not in this repository. Here are the trips made with the current version and the OpenStreetMap map:
 
 ![All the trips made with the OpenStreetMap map, in A Coruña and Santander](docs/media/trips.png)
 
-| Successful trips | First map | OpenStreetMap map |
+| Successful trips | First map, earlier version | OpenStreetMap map, current version |
 |---|---|---|
-| A Coruña | 137 out of 142 | 15 out of 15 |
-| Santander | 62 out of 73 | 10 out of 10 |
+| A Coruña | 137 out of 142 (96%) | 74 out of 77 (96%) |
+| Santander | 62 out of 73 (85%) | 45 out of 54 (83%) |
 
-<sub>A trip is successful if the boat announces its arrival less than 100 m from the goal. Starts and goals are drawn at random. In A Coruña, the first map was tested before the low-shore fix.</sub>
+<sub>A trip is successful if the boat announces its arrival less than 100 m from the goal. Starts and goals are drawn at random. The two columns do not only differ by the map: the current version turns less, and its images are slightly tilted, which makes the task harder.</sub>
 
-**These new trials are too few to say that the boat no longer makes mistakes.** In Santander, 10 successes out of 10 are still compatible with a true rate of 72%. What they mainly show is that the open map is good enough.
-
-On two trips in A Coruña, the boat first believed it was more than 5 km from its true place. It corrected its mistake on the way, then reached the goal.
+**12 trips out of 131 failed.** In 7 of them, the boat did reach the area of the goal, but stopped between 100 and 250 m from it. In 2 others, in Santander, it ran aground. Santander remains the harder bay, and the next step is to arrive more precisely.
 
 ## The technologies
 
 | Need | Technique | Tool |
 |---|---|---|
 | Build the map | OpenStreetMap areas, read from Overture Maps | PyArrow, Shapely, OpenCV |
-| Measure distances | Stereo vision by image correlation | OpenCV, Numba |
+| Measure distances | Stereo vision by image correlation, waterline detected by colour | OpenCV, Numba |
 | Find the position | Search over the whole bay, then refinement (Nelder-Mead) | Numba, SciPy |
 | Track the position | Particle filter | NumPy, Numba |
 | Choose the route | A* | Python |
@@ -168,10 +172,10 @@ There is **no neural network**: every decision the boat makes can be replayed an
 
 ## What is not proven yet
 
-- **Nothing has been tested on the water.** The simulated sea is flat: no swell, no roll, no tide. This prototype must not be used for navigation.
+- **Nothing has been tested on the water.** The simulated sea is flat: no swell and no tide, and the boat barely tilts. This prototype must not be used for navigation.
 - **Full turns are free in the simulation.** On the water, each one would take time and add errors, because the boat drifts while turning.
 - **The boat's motion is assumed to be known**, with realistic errors. It is not measured in the images yet.
-- **Low shores are still the weak spot.** In Santander, with the first map, most of the remaining failures happened near them. The next planned step is to measure the distance to the waterline itself.
+- **The waterline is too easy to see here.** The simulated water has clean colours. Foam, reflections or wet sand would make it harder to find.
 - **The map has only been checked in Spain.** Elsewhere, OpenStreetMap may be less accurate, or miss more sandbanks.
 
 ## Going further

@@ -14,7 +14,7 @@ for i,(d,l) in enumerate(zip(D,L)):
   for p in turns: x,y=s(p);dr.ellipse([x-13,y-13,x+13,y+13],outline=BLUE,width=5)
   x,y=s(d['goal'])
   for r,cc in((17,RED),(11,(255,255,255)),(6,RED)): dr.ellipse([x-r,y-r,x+r,y+r],fill=cc)
-  x,y=s(l[0]);dr.ellipse([x-7,y-7,x+7,y+7],fill=GREEN);dr.text((x+24,y-14),T('start','salida'),font=P(23,1),fill=INK)
+  x,y=s(l[0]);dr.ellipse([x-7,y-7,x+7,y+7],fill=GREEN);dr.text((x-10,y-46),T('start','salida'),font=P(23,1),fill=INK)
   e=500/M*k;dr.line([W-24-e,H-24,W-24,H-24],fill=INK,width=4);dr.text((W-24-e/2,H-32),'500 m',font=P(21),fill=INK,anchor='ms');out.paste(m,(i*(W+20),90))
   km=np.hypot(*np.diff(l,axis=0).T).sum()*M/1000
   do.text((i*(W+20),4),(T('Before','Antes'),T('Now','Ahora'))[i]+T(f': {len(turns)} full turns',f': {len(turns)} vueltas completas'),font=P(32,1),fill=INK);do.text((i*(W+20),48),num(T(f'{km:.1f} km travelled',f'{km:.1f} km recorridos')),font=P(23),fill=GREY)
