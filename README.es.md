@@ -107,7 +107,16 @@ Dar una vuelta completa es una limitación seria para un barco real. Antes se ha
 
 <sub>Antes: 25 trayectos. Ahora: 131 trayectos, de unos 3,9 km en A Coruña y 5,3 km en Santander.</sub>
 
-La simulación sigue siendo indulgente en este punto: toma las seis vistas de una vuelta en el mismo instante, sin contar el tiempo ni los movimientos de la maniobra. **Reducir aún más el número de vueltas sigue siendo un objetivo.**
+La simulación sigue siendo indulgente en este punto: toma las seis vistas de una vuelta en el mismo instante, sin contar el tiempo ni los movimientos de la maniobra.
+
+### El objetivo a largo plazo: ninguna vuelta completa
+
+Lo ideal sería que el barco no diera nunca una vuelta completa. Navegaría como un barco real, seguiría su ruta y **giraría lo menos posible, solo hacia las zonas de interés**: un cabo, la entrada de un puerto o un tramo de costa que permita decidir entre dos posiciones posibles.
+
+Es un objetivo, no un resultado. Requiere investigar dos aspectos:
+
+- **simular de forma realista el movimiento del barco**, con el tiempo que lleva cada maniobra y la deriva que provoca;
+- **elegir hacia dónde mirar**, calculando qué dirección aportaría más información sobre la posición.
 
 ## El conjunto
 

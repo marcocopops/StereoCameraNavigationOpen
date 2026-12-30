@@ -107,7 +107,16 @@ A full turn is a real constraint for an actual boat. It used to happen at fixed 
 
 <sub>Before: 25 trips. Now: 131 trips, about 3.9 km long in A Coruña and 5.3 km in Santander.</sub>
 
-The simulation is still lenient on this point: it takes the six views of a turn at the same instant, without counting the time or the motion of the manoeuvre. **Reducing the number of turns further remains a goal.**
+The simulation is still lenient on this point: it takes the six views of a turn at the same instant, without counting the time or the motion of the manoeuvre.
+
+### The long-term goal: no more full turns
+
+Ideally, the boat would never turn full circle. It would sail like a real boat, keep to its route, and **turn as little as possible, only towards the areas worth looking at**: a headland, a harbour entrance, a stretch of coast that settles the doubt between two possible positions.
+
+This is a goal, not a result. It calls for research on two points:
+
+- **simulating the boat's motion realistically**, with the time each manoeuvre takes and the drift that comes with it;
+- **choosing where to look**, by working out which direction would tell the boat the most about its position.
 
 ## The whole picture
 

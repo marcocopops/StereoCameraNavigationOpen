@@ -164,7 +164,7 @@ This prototype must therefore not be used for navigation.
 1. **Arriving more precisely.** Many of the remaining failures stop between 100 and 250 m from the goal.
 2. **Adding a small inertial unit** to the simulation, along with the boat's real movements, much larger than the tilt simulated today.
 3. **Measuring the motion in the images** instead of simulating it.
-4. **Reducing the number of full turns further**, and simulating the time and drift of each turn.
+4. **Doing without full turns.** The long-term goal is a boat that moves like a real one and turns as little as possible, only towards the areas that tell it the most about its position. This requires simulating the time and drift of each manoeuvre, and a method for choosing where to look.
 5. **Going real** on a motor inflatable, on a flat sea and with a GPS on board to measure the error. The hardware remains to be studied.
 
 ---
