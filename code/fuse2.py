@@ -16,9 +16,9 @@ def cast2(D,xs,ys,az,maxr):            # distance (px); negative = left the map 
         r+=max(.5,d*.9)
       out[i,j]=res
   return out
-SMAP=25.;CEXIT=1.;import os;CFAR=float(os.environ.get('CFAR',3))   # cost ceiling when the measurement is FARTHER than the map: low, invisible shore
+import os;SMAP=25.;SIG2=float(os.environ.get('SIG2',.25));CEXIT=1.;CFAR=float(os.environ.get('CFAR',3))   # cost ceiling when the measurement is FARTHER than the map: low, invisible shore
 r_=cast2(D0,gx,gy,np.tile(A,(len(gx),1)),4000.)*M;e_=(r_<0);ra=np.maximum(np.abs(r_),20)
-p_=(FB/ra).astype(np.float32);i_=(1/np.sqrt(1+(p_*(SMAP+10)/ra)**2)).astype(np.float32)
+p_=(FB/ra).astype(np.float32);i_=(1/np.sqrt(4*SIG2+(p_*(SMAP+10)/ra)**2)).astype(np.float32)
 P3,I3,E3=[np.hstack([q,q]) for q in (p_,i_,e_)]
 @njit(fastmath=True,cache=True)
 def coarse3(P,I,X,obs,idx):
@@ -55,7 +55,7 @@ def fuse2(rel,obs,odo,detail=False,b0=0.,sb=3.,return_all=False):   # b0, sb: ca
     s,c=np.sin(p[2]),np.cos(p[2]);X=p[0]+o[:,0]*s+o[:,1]*c;Y=p[1]-o[:,0]*c+o[:,1]*s
     if (X<1).any() or (Y<1).any() or (X>Wd-2).any() or (Y>H-2).any(): return 1e6
     r=cast2(D0,X,Y,rel[k3][None]+p[2]+o[:,2:3],4000.)*M;ex=r<0;r=np.maximum(np.abs(r),20);d=FB/r
-    e=(np.where(ob==0,0,ob-p[3]*SEC[k3])-d)/np.sqrt(.25+(d*SMAP/r)**2);v=np.where(ex,np.maximum(e,0)**2+CEXIT,e*e)
+    e=(np.where(ob==0,0,ob-p[3]*SEC[k3])-d)/np.sqrt(SIG2+(d*SMAP/r)**2);v=np.where(ex,np.maximum(e,0)**2+CEXIT,e*e)
     return np.minimum(v,np.where(e<0,CFAR,9)).sum()+((p[3]-b0)/sb)**2
   sols=[]
   for i in best:

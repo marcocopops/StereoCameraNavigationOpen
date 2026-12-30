@@ -1,8 +1,9 @@
-"""Result charts, from results/. Run from the repository root."""
+"""Result charts, from results/. Run from the repository root. usage: charts.py [version, nav7 by default]"""
 from lang import T
-import json,glob,numpy as np,cv2
+import sys,json,glob,numpy as np,cv2
 import matplotlib;matplotlib.use('Agg');import matplotlib.pyplot as plt
-S={z:[k for f in sorted(glob.glob(f'results/{z}_*.json')) for k in json.load(open(f))] for z in('coruna','santander')};NAMES=dict(coruna=T('A Coruña','A Coruña'),santander='Santander')
+read=lambda v,z:[k for f in sorted(glob.glob(f'results/{v}/{z}_*.json')) for k in json.load(open(f))]
+version=sys.argv[1] if len(sys.argv)>1 else 'nav7';S={z:read(version,z) for z in('coruna','santander')};NAMES=dict(coruna=T('A Coruña','A Coruña'),santander='Santander')
 ok=lambda k:k['res']=='arrived' and k['final_dist']<100
 def wilson(o):
   n=len(o);p=sum(map(ok,o))/n;z=1.96;c=(p+z*z/2/n)/(1+z*z/n);h=z/(1+z*z/n)*np.sqrt(p*(1-p)/n+z*z/4/n/n);return 100*p,100*(c-h),100*min(1,c+h)

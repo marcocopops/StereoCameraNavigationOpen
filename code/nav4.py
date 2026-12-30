@@ -49,7 +49,7 @@ def weights(S,o,rel,sec):
   idx=np.where(v)[0][::k]
   if len(idx)<5: return np.zeros(len(S))
   r=cast2(D0,S[:,0],S[:,1],rel[idx][None]+S[:,2:3],4000.)*M;ex=r<0;r=np.maximum(np.abs(r),20);d=FB/r;ob=o[idx][None]
-  e=(np.where(ob==0,0,ob-S[:,3:4]*sec[idx][None])-d)/np.sqrt(.25+(d*SMAP/r)**2);c=np.where(ex,np.maximum(e,0)**2+CEXIT,e*e)
+  e=(np.where(ob==0,0,ob-S[:,3:4]*sec[idx][None])-d)/np.sqrt(SIG2+(d*SMAP/r)**2);c=np.where(ex,np.maximum(e,0)**2+CEXIT,e*e)
   return -np.minimum(c,np.where(e<0,CFAR,9)).sum(1)/12-(D0[S[:,1].astype(int),S[:,0].astype(int)]<=0)*5
 def inject(S,W_,p,o,rel,sec):                  # half of the cloud around the global fix, the measurements decide
   n=len(S);m=n//2;S=S[np.searchsorted(np.cumsum(W_),(rng.random()+np.arange(n))/n).clip(0,n-1)]
